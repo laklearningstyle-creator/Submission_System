@@ -3,33 +3,38 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;
-use App\Models\Assignment;
-use App\Models\Feedback;
 
 class Submission extends Model
 {
+    protected $primaryKey = 'submission_id';
+
+    public $timestamps = false;
+
     protected $fillable = [
         'assignment_id',
         'student_id',
         'submission_text',
         'file_path',
+        'submitted_at',
         'is_late',
         'status'
     ];
 
-    public function student()
-    {
-        return $this->belongsTo(User::class, 'student_id');
-    }
-
     public function assignment()
     {
-        return $this->belongsTo(Assignment::class);
+        return $this->belongsTo(
+            Assignment::class,
+            'assignment_id',
+            'assignment_id'
+        );
     }
 
-    public function feedback()
+    public function student()
     {
-        return $this->hasOne(Feedback::class);
+        return $this->belongsTo(
+            UserCustom::class,
+            'student_id',
+            'user_id'
+        );
     }
 }

@@ -14,6 +14,12 @@ class AssignmentController extends Controller
 
         return view('teacher.create_assignment', compact('courses'));
     }
+ public function index()
+    {
+        $courses = Course::all();
+
+        return view('assignments', compact('courses'));
+    }
 
     public function store(Request $request)
     {
