@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-// use App\Models\Course::where();
+
 use App\Models\Course;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -140,120 +140,6 @@ class CourseController extends Controller
             ->with('success', 'Course deleted successfully!');
     }
 
-    /**
-     * Bulk delete multiple courses.
-     */
-    public function bulkDelete(Request $request)
-    {
-        $request->validate([
-            'course_ids' => 'required|array',
-            'course_ids.*' => 'exists:courses,course_id'
-        ]);
-
-        Course::whereIn('course_id', $request->course_id)->delete();
-
-        return redirect()
-            ->route('courses.index')
-            ->with('success', 'Selected courses have been deleted successfully!');
-    }
-
-    /**
-     * Toggle course status (Active/Inactive).
-     */
-    public function toggleStatus($id)
-    {
-        $course = Course::findOrFail($id);
-        
-        $newStatus = $course->status == 'Active' ? 'Inactive' : 'Active';
-        $course->update(['status' => $newStatus]);
-
-        $message = $newStatus == 'Active' 
-            ? 'Course has been activated successfully!' 
-            : 'Course has been deactivated successfully!';
-
-        return redirect()
-            ->route('courses.index')
-            ->with('success', $message);
-    }
-
-    /**
-     * Export courses to CSV.
-     */
-    public function export(Request $request)
-    {
-        $search = $request->get('search');
-        $status = $request->get('status');
-        
-        $courses = Course::query()
-            ->when($search, function ($query, $search) {
-                return $query->where('course_name', 'like', "%{$search}%")
-                             ->orWhere('course_code', 'like', "%{$search}%");
-            })
-            ->when($status, function ($query, $status) {
-                return $query->where('status', $status);
-            })
-            ->orderBy('course_id', 'desc')
-            ->get();
-
-        $filename = 'courses_export_' . date('Y-m-d_His') . '.csv';
-        
-        $handle = fopen('php://output', 'w');
-        
-        // Add CSV headers
-        fputcsv($handle, [
-            'Course ID', 
-            'Course Name', 
-            'Course Code', 
-            'Description', 
-            'Status', 
-            'Created By'
-        ]);
-        
-        // Add data rows
-        foreach ($courses as $course) {
-            fputcsv($handle, [
-                $course->course_id,
-                $course->course_name,
-                $course->course_code,
-                $course->description,
-                $course->status,
-                $course->created_by
-            ]);
-        }
-        
-        fclose($handle);
-        
-        return response()->stream(
-            function() use ($handle) {
-                // Stream is already handled above
-            },
-            200,
-            [
-                'Content-Type' => 'text/csv',
-                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-            ]
-        );
-    }
-
-    /**
-     * Get course statistics for dashboard.
-     */
-    public function statistics()
-    {
-        $statistics = [
-            'total_courses' => Course::count(),
-            'active_courses' => Course::where('status', 'Active')->count(),
-            'inactive_courses' => Course::where('status', 'Inactive')->count(),
-            'recent_courses' => Course::orderBy('course_id', 'desc')->take(5)->get(),
-            'total_unique_codes' => Course::distinct('course_code')->count('course_code')
-        ];
-        
-        return response()->json($statistics);
-    }
-
-    /**
-     * Search courses API endpoint for AJAX requests.
-     */
     public function searchAjax(Request $request)
     {
         $search = $request->get('q');
@@ -270,18 +156,4 @@ class CourseController extends Controller
     /**
      * Duplicate an existing course.
      */
-    public function duplicate($id)
-    {
-        $originalCourse = Course::findOrFail($id);
-        
-        $newCourse = $originalCourse->replicate();
-        $newCourse->course_code = $originalCourse->course_code . '_COPY_' . time();
-        $newCourse->course_name = $originalCourse->course_name . ' (Copy)';
-        $newCourse->created_by = Auth::id() ?? 1;
-        $newCourse->save();
-
-        return redirect()
-            ->route('courses.index')
-            ->with('success', 'Course duplicated successfully!');
-    }
 }
